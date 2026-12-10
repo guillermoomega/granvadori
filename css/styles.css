@@ -757,6 +757,26 @@ a:focus-visible, button:focus-visible {
 
 .agenda-detalle p + p { margin-top: 14px; }
 
+.agenda-detalle h3 + .agenda-descripcion { margin-top: 14px; }
+.agenda-descripcion strong { color: var(--borravino); }
+.agenda-descripcion ul {
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+}
+.agenda-descripcion li + li { margin-top: 6px; }
+.agenda-descripcion ul + p { margin-top: 14px; }
+.agenda-descripcion .agenda-desc-titulo {
+  margin-top: 22px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--plomo);
+}
+.agenda-descripcion .agenda-desc-titulo:first-child { margin-top: 0; }
+.agenda-descripcion .agenda-desc-titulo + p,
+.agenda-descripcion .agenda-desc-titulo + ul { margin-top: 4px; }
+
 .agenda-precio {
   margin-top: 22px;
   font-size: 1.05rem;

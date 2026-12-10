@@ -94,6 +94,54 @@ async function fetchEventosGV() {
   }
 }
 
+// Descripción de eventos: texto de Airtable con formato mínimo.
+// Renglón = párrafo; "- " = lista; "Título:" al inicio va en negrita (solo, queda como subtítulo);
+// *texto* (WhatsApp) o **texto** (texto enriquecido de Airtable) = negrita; _texto_ = cursiva.
+function escaparHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function formatoEnLinea(html) {
+  return html
+    .replace(/\\([*_#.\-])/g, '$1')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(\S(?:.*?\S)?)\*/g, '<strong>$1</strong>')
+    .replace(/(^|\s)_(\S(?:.*?\S)?)_(?=$|\s|[.,;:!?])/g, '$1<em>$2</em>');
+}
+
+function descripcionHtml(texto) {
+  const bloques = [];
+  let lista = null;
+  (texto || '').split(/\r?\n/).forEach(linea => {
+    const l = linea.trim();
+    const item = l.match(/^(?:[-*•]|\d+\.)\s+(.*)$/);
+    if (item) {
+      if (!lista) { lista = []; bloques.push({ lista }); }
+      lista.push(item[1]);
+      return;
+    }
+    lista = null;
+    if (l) bloques.push({ linea: l.replace(/^#+\s*/, '') });
+  });
+  return bloques.map(b => {
+    if (b.lista) return '<ul>' + b.lista.map(i => `<li>${formatoEnLinea(escaparHtml(i))}</li>`).join('') + '</ul>';
+    const html = escaparHtml(b.linea);
+    const titulo = html.match(/^([A-Za-zÁÉÍÓÚÜÑáéíóúüñ][^:*_\d]{0,40}):(?:\s+(.*))?$/);
+    if (titulo && !titulo[2]) return `<p class="agenda-desc-titulo">${titulo[1]}</p>`;
+    if (titulo) return `<p><strong>${titulo[1]}:</strong> ${formatoEnLinea(titulo[2])}</p>`;
+    return `<p>${formatoEnLinea(html)}</p>`;
+  }).join('');
+}
+
+function descripcionPlana(texto) {
+  return (texto || '')
+    .replace(/\\([*_#.\-])/g, '$1')
+    .replace(/\*\*?(.+?)\*\*?/g, '$1')
+    .replace(/^\s*(?:[-*•]|\d+\.|#+)\s+/gm, '')
+    .replace(/\s*\n\s*/g, ' ')
+    .trim();
+}
+
 function pintarAgendaEvento(root, ev, opciones) {
   opciones = opciones || {};
   const fecha = root.querySelector('.agenda-fecha');
@@ -103,7 +151,7 @@ function pintarAgendaEvento(root, ev, opciones) {
   const sub = root.querySelector('.agenda-sub');
   if (sub) { if (ev.subtitulo) sub.textContent = ev.subtitulo; else sub.remove(); }
   const desc = root.querySelector('.agenda-descripcion');
-  if (desc) desc.textContent = ev.descripcion || '';
+  if (desc) desc.innerHTML = descripcionHtml(ev.descripcion);
   const precio = root.querySelector('.agenda-precio');
   if (precio) {
     if (ev.precio) precio.querySelector('strong').textContent = `$${Number(ev.precio).toLocaleString('es-AR')} por persona`;
@@ -136,7 +184,7 @@ function inyectarJsonLd(eventos) {
     "@context": "https://schema.org",
     "@type": "Event",
     "name": ev.titulo,
-    "description": ev.descripcion,
+    "description": descripcionPlana(ev.descripcion),
     "startDate": `${ev.fecha}T${ev.hora || '21:00'}:00-03:00`,
     "eventStatus": "https://schema.org/EventScheduled",
     "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
