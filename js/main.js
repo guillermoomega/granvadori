@@ -16,7 +16,9 @@ if (toggle && links) {
 }
 
 // Carruseles
-document.querySelectorAll('.carrusel').forEach(carrusel => {
+document.querySelectorAll('.carrusel').forEach(initCarrusel);
+
+function initCarrusel(carrusel) {
   const pista = carrusel.querySelector('.carrusel-pista');
   const imgs = carrusel.querySelectorAll('.carrusel-img');
   const dotsWrap = carrusel.querySelector('.carrusel-dots');
@@ -53,7 +55,7 @@ document.querySelectorAll('.carrusel').forEach(carrusel => {
   });
 
   pista.addEventListener('scroll', syncDots, { passive: true });
-});
+}
 
 // Reveal on scroll (respeta prefers-reduced-motion vía CSS)
 const observer = new IntersectionObserver(
@@ -159,8 +161,39 @@ function pintarAgendaEvento(root, ev, opciones) {
   }
   const img = root.querySelector('.agenda-flyer img');
   const link = root.querySelector('.agenda-flyer a');
-  if (img && ev.imagen) { img.src = ev.imagen; img.alt = ev.titulo; }
-  if (link) { if (ev.imagen) link.href = ev.imagen; else link.remove(); }
+  const imagenes = ev.imagenes && ev.imagenes.length ? ev.imagenes : (ev.imagen ? [ev.imagen] : []);
+  if (imagenes.length > 1) {
+    // Varias fotos: carrusel con un link por foto para abrirla completa
+    const flyer = root.querySelector('.agenda-flyer');
+    if (flyer) {
+      flyer.innerHTML = `<div class="carrusel"><div class="carrusel-pista"></div>
+        <button type="button" class="carrusel-btn carrusel-ant" aria-label="Anterior">&#8249;</button>
+        <button type="button" class="carrusel-btn carrusel-sig" aria-label="Siguiente">&#8250;</button>
+        <div class="carrusel-dots"></div></div>`;
+      const pista = flyer.querySelector('.carrusel-pista');
+      imagenes.forEach((src, i) => {
+        const a = document.createElement('a');
+        a.className = 'carrusel-item';
+        a.href = src; a.target = '_blank'; a.rel = 'noopener';
+        a.setAttribute('aria-label', `Abrir la foto ${i + 1} de ${ev.titulo}`);
+        const im = document.createElement('img');
+        im.className = 'carrusel-img';
+        im.loading = i === 0 ? 'eager' : 'lazy';
+        // La portada (primera foto) define la proporción del carrusel; las demás se encajan adentro
+        if (i === 0) im.addEventListener('load', () => {
+          if (im.naturalWidth && im.naturalHeight) pista.style.aspectRatio = `${im.naturalWidth} / ${im.naturalHeight}`;
+        });
+        im.src = src;
+        im.alt = `${ev.titulo} (foto ${i + 1} de ${imagenes.length})`;
+        a.appendChild(im);
+        pista.appendChild(a);
+      });
+      initCarrusel(flyer.querySelector('.carrusel'));
+    }
+  } else {
+    if (img && imagenes[0]) { img.src = imagenes[0]; img.alt = ev.titulo; }
+    if (link) { if (imagenes[0]) link.href = imagenes[0]; else link.remove(); }
+  }
   if (opciones.conAcciones === false) {
     const acciones = root.querySelector('.agenda-acciones');
     if (acciones) acciones.remove();

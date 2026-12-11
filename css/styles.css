@@ -723,6 +723,10 @@ a:focus-visible, button:focus-visible {
 .agenda-evento + .agenda-evento { margin-top: 32px; }
 
 .agenda-flyer a { display: block; }
+/* Flyers con varias fotos: la portada define la proporción (JS); las demás se ven completas, sin recorte */
+.agenda-flyer .carrusel-pista { aspect-ratio: 1 / 1; }
+.agenda-flyer .carrusel-item { height: 100%; }
+.agenda-flyer .carrusel-img { width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; border: none; }
 .agenda-flyer img {
   display: block;
   width: 100%;
