@@ -213,12 +213,14 @@ function clonarPlantillaEvento() {
 function inyectarJsonLd(eventos) {
   const script = document.querySelector('script[type="application/ld+json"]');
   if (!script || !eventos.length) return;
+  // La hora puede ser un rango de ingreso ("21:00-23:00"): para schema.org se usa la hora de inicio.
+  const horaInicio = h => { const m = String(h || '').match(/(\d{1,2}):(\d{2})/); return m ? m[1].padStart(2, '0') + ':' + m[2] : '21:00'; };
   const toEvent = ev => ({
     "@context": "https://schema.org",
     "@type": "Event",
     "name": ev.titulo,
     "description": descripcionPlana(ev.descripcion),
-    "startDate": `${ev.fecha}T${ev.hora || '21:00'}:00-03:00`,
+    "startDate": `${ev.fecha}T${horaInicio(ev.hora)}:00-03:00`,
     "eventStatus": "https://schema.org/EventScheduled",
     "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
     "location": {
